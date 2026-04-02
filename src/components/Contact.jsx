@@ -1,9 +1,10 @@
 import { useState } from "react";
+import { submitEnquiry } from "../api";
 
 const CONTACT_INFO = [
   { icon: "📍", label: "Location", value: "123 Institute Road, Nairobi, Kenya" },
-  { icon: "📞", label: "Phone", value: "+254 700 000 000 / +254 720 000 000" },
-  { icon: "✉️", label: "Email", value: "admissions@tti.ac.ke" },
+  { icon: "📞", label: "Phone",    value: "+254 700 000 000 / +254 720 000 000" },
+  { icon: "✉️", label: "Email",    value: "admissions@tti.ac.ke" },
   { icon: "🕐", label: "Office Hours", value: "Mon – Fri: 8:00 AM – 5:00 PM | Sat: 9:00 AM – 1:00 PM" },
 ];
 
@@ -18,29 +19,39 @@ const PROGRAMMES = [
 ];
 
 const INITIAL_FORM = {
-  firstName: "",
-  lastName: "",
-  email: "",
-  phone: "",
-  programme: "",
-  message: "",
+  first_name: "",
+  last_name:  "",
+  email:      "",
+  phone:      "",
+  programme:  "",
+  message:    "",
 };
 
 export default function Contact() {
-  const [form, setForm] = useState(INITIAL_FORM);
-  const [submitted, setSubmitted] = useState(false);
+  const [form,        setForm]        = useState(INITIAL_FORM);
+  const [submitted,   setSubmitted]   = useState(false);
+  const [submitting,  setSubmitting]  = useState(false);
+  const [serverError, setServerError] = useState("");
 
   const handleChange = (e) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    setServerError("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSubmitted(true);
-    setTimeout(() => {
-      setSubmitted(false);
+    setSubmitting(true);
+    setServerError("");
+    try {
+      await submitEnquiry(form);
+      setSubmitted(true);
       setForm(INITIAL_FORM);
-    }, 5000);
+      setTimeout(() => setSubmitted(false), 6000);
+    } catch (err) {
+      setServerError(err.message || "Something went wrong. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -94,25 +105,25 @@ export default function Contact() {
             <form onSubmit={handleSubmit}>
               <div className="form-row">
                 <div className="form-group">
-                  <label htmlFor="firstName">First Name</label>
+                  <label htmlFor="first_name">First Name</label>
                   <input
-                    id="firstName"
-                    name="firstName"
+                    id="first_name"
+                    name="first_name"
                     type="text"
                     placeholder="John"
-                    value={form.firstName}
+                    value={form.first_name}
                     onChange={handleChange}
                     required
                   />
                 </div>
                 <div className="form-group">
-                  <label htmlFor="lastName">Last Name</label>
+                  <label htmlFor="last_name">Last Name</label>
                   <input
-                    id="lastName"
-                    name="lastName"
+                    id="last_name"
+                    name="last_name"
                     type="text"
                     placeholder="Doe"
-                    value={form.lastName}
+                    value={form.last_name}
                     onChange={handleChange}
                     required
                   />
@@ -167,16 +178,29 @@ export default function Contact() {
                   placeholder="Tell us about yourself or ask us anything..."
                   value={form.message}
                   onChange={handleChange}
+                  required
                 />
               </div>
 
-              <button type="submit" className="btn-primary" style={{ width: "100%", justifyContent: "center" }}>
-                Send Message →
+              {/* Server-side error */}
+              {serverError && (
+                <div style={{ background: "#fcebeb", border: "1px solid #f09595", borderRadius: "var(--radius)", padding: "12px 16px", fontSize: "14px", color: "#a32d2d", marginBottom: "14px" }}>
+                  ⚠ {serverError}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                className="btn-primary"
+                style={{ width: "100%", justifyContent: "center", opacity: submitting ? 0.7 : 1 }}
+                disabled={submitting}
+              >
+                {submitting ? "Sending…" : "Send Message →"}
               </button>
 
               {submitted && (
                 <div className="form-success">
-                  ✓ Thank you! Your message has been received. We'll be in touch within 24 hours.
+                  ✓ Thank you! Your enquiry has been received. We'll be in touch within 24 hours.
                 </div>
               )}
             </form>

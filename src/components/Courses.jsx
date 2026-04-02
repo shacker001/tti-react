@@ -1,47 +1,4 @@
-const COURSES = [
-  {
-    duration: "6 Months",
-    title: "Information Technology & Computing",
-    desc: "Master modern computing skills from software development to network administration and cybersecurity fundamentals.",
-    modules: ["Web Development & Design", "Database Management", "Networking & Cybersecurity", "Software Engineering Basics"],
-    fee: "KES 18,000",
-  },
-  {
-    duration: "12 Months",
-    title: "Electrical & Electronics Engineering",
-    desc: "Hands-on training in electrical systems, electronics, and renewable energy technologies for the modern technician.",
-    modules: ["Electrical Installations", "Solar & Renewable Energy", "Industrial Automation", "Electronics Repair & Maintenance"],
-    fee: "KES 22,000",
-  },
-  {
-    duration: "9 Months",
-    title: "Business & Entrepreneurship",
-    desc: "Develop the commercial skills and entrepreneurial mindset needed to launch, grow, and manage successful enterprises.",
-    modules: ["Accounting & Bookkeeping", "Business Management", "Digital Marketing", "Entrepreneurship & Innovation"],
-    fee: "KES 15,000",
-  },
-  {
-    duration: "6 Months",
-    title: "Automotive Mechanics & Technology",
-    desc: "Comprehensive automotive training covering both traditional combustion engines and the growing field of electric vehicles.",
-    modules: ["Engine Diagnostics & Repair", "Automotive Electrical Systems", "EV & Hybrid Technologies", "Workshop Management"],
-    fee: "KES 20,000",
-  },
-  {
-    duration: "12 Months",
-    title: "Hospitality & Catering Management",
-    desc: "Prepare for a thriving career in hotels, restaurants, and events with world-class hospitality and culinary training.",
-    modules: ["Culinary Arts & Food Science", "Hotel Operations Management", "Event Planning", "Customer Service Excellence"],
-    fee: "KES 16,000",
-  },
-  {
-    duration: "9 Months",
-    title: "Construction & Civil Works",
-    desc: "Gain practical skills in building, plumbing, masonry, and construction project management for the booming construction sector.",
-    modules: ["Masonry & Bricklaying", "Plumbing & Pipefitting", "Carpentry & Joinery", "Site Supervision & Safety"],
-    fee: "KES 17,000",
-  },
-];
+import { useCourses } from "../api";
 
 const scrollTo = (href) => {
   const el = document.querySelector(href);
@@ -56,9 +13,9 @@ function CourseCard({ course }) {
         <h3>{course.title}</h3>
       </div>
       <div className="course-card-body">
-        <p className="course-desc">{course.desc}</p>
+        <p className="course-desc">{course.description}</p>
         <ul className="course-modules">
-          {course.modules.map((m) => (
+          {(course.modules || []).map((m) => (
             <li key={m}>{m}</li>
           ))}
         </ul>
@@ -75,7 +32,23 @@ function CourseCard({ course }) {
   );
 }
 
+function SkeletonCard() {
+  return (
+    <div className="course-card" style={{ opacity: 0.5 }}>
+      <div className="course-card-top" style={{ minHeight: 140 }} />
+      <div className="course-card-body">
+        <div style={{ background: "var(--gray-200)", height: 14, borderRadius: 4, marginBottom: 10, width: "80%" }} />
+        <div style={{ background: "var(--gray-200)", height: 14, borderRadius: 4, marginBottom: 10, width: "60%" }} />
+        <div style={{ background: "var(--gray-200)", height: 14, borderRadius: 4, width: "70%" }} />
+      </div>
+    </div>
+  );
+}
+
 export default function Courses() {
+  const { data, loading, error } = useCourses();
+  const courses = data?.results ?? data ?? [];
+
   return (
     <section id="courses">
       <div className="section-header">
@@ -86,10 +59,19 @@ export default function Courses() {
           meet current industry demands.
         </p>
       </div>
+
+      {error && (
+        <div style={{ padding: "20px", color: "#a32d2d", background: "#fcebeb", borderRadius: "var(--radius)", marginBottom: "24px" }}>
+          Could not load courses. Please refresh the page or contact us directly.
+        </div>
+      )}
+
       <div className="courses-grid">
-        {COURSES.map((course) => (
-          <CourseCard key={course.title} course={course} />
-        ))}
+        {loading
+          ? Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)
+          : courses.map((course) => (
+              <CourseCard key={course.id} course={course} />
+            ))}
       </div>
     </section>
   );
